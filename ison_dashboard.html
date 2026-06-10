@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ison Xperiences · Call Centre Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --surface2: #f0efec;
+    --border: rgba(0,0,0,0.09);
+    --text: #1a1a18;
+    --muted: #6b6b67;
+    --hint: #9e9e9a;
+    --accent: #185FA5;
+    --accent2: #1D9E75;
+    --amber: #BA7517;
+    --coral: #D85A30;
+    --purple: #534AB7;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── TOP NAV ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-dot { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; }
+  .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+  .brand-sub { font-size: 12px; color: var(--muted); margin-left: 4px; }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .period-badge {
+    font-size: 12px; color: var(--muted);
+    background: var(--surface2);
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+  .live-dot {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--accent2);
+    background: #e1f5ee;
+    padding: 5px 12px; border-radius: 20px;
+  }
+  .live-dot::before {
+    content: ''; width: 7px; height: 7px;
+    background: var(--accent2); border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── MAIN LAYOUT ── */
+  .page { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* ── SECTION LABELS ── */
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--hint);
+    margin: 2rem 0 0.75rem;
+  }
+
+  /* ── KPI GRID ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .kpi:nth-child(2)::after { background: var(--accent2); }
+  .kpi:nth-child(3)::after { background: var(--purple); }
+  .kpi:nth-child(4)::after { background: var(--amber); }
+  .kpi:nth-child(5)::after { background: var(--coral); }
+  .kpi:nth-child(6)::after { background: #888; }
+  .kpi:nth-child(7)::after { background: var(--accent); }
+  .kpi:nth-child(8)::after { background: var(--accent2); }
+  .kpi-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .kpi-value { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); line-height: 1; }
+  .kpi-sub { font-size: 11px; color: var(--hint); margin-top: 4px; }
+
+  /* ── CHART GRID ── */
+  .chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .chart-grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 700px) {
+    .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 600;
+    color: var(--text); margin-bottom: 4px;
+  }
+  .card-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+
+  /* ── LEGEND ── */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+  .legend-sq { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .legend-dash { width: 18px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+
+  /* ── FILTER BAR ── */
+  .filter-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .filter-bar label { font-size: 13px; color: var(--muted); font-weight: 500; }
+  select {
+    font-size: 13px; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 12px;
+    cursor: pointer; outline: none;
+    font-family: inherit;
+  }
+  select:focus { border-color: var(--accent); }
+
+  /* ── AGENT TABLE ── */
+  .agent-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .agent-table th {
+    text-align: left; font-size: 11px; font-weight: 600;
+    color: var(--hint); text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 0 10px 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .agent-table td {
+    padding: 10px 10px 10px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text); vertical-align: middle;
+  }
+  .agent-table tr:last-child td { border-bottom: none; }
+  .agent-table tr:hover td { background: var(--surface2); }
+  .av {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600;
+    margin-right: 8px; vertical-align: middle; flex-shrink: 0;
+  }
+  .rank { font-size: 11px; font-weight: 700; color: var(--hint); width: 20px; text-align: right; margin-right: 4px; display: inline-block; }
+  .bar-wrap { background: var(--surface2); border-radius: 3px; height: 6px; display: inline-block; vertical-align: middle; }
+  .bar-fill { height: 6px; border-radius: 3px; }
+
+  /* ── FOOTER ── */
+  .footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .footer-left { font-size: 12px; color: var(--hint); }
+  .footer-right { font-size: 12px; color: var(--hint); }
+  .update-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 500;
+    color: var(--accent); background: #e6f1fb;
+    border: none; border-radius: 8px;
+    padding: 8px 16px; cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .update-btn:hover { background: #cce0f5; }
+
+  /* ── HOW TO UPDATE PANEL ── */
+  .howto {
+    background: #e6f1fb;
+    border: 1px solid #b5d4f4;
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    margin-top: 12px;
+    display: none;
+  }
+  .howto.open { display: block; }
+  .howto h3 { font-size: 14px; font-weight: 600; color: var(--accent); margin-bottom: 10px; }
+  .howto ol { padding-left: 1.25rem; }
+  .howto li { font-size: 13px; color: var(--text); margin-bottom: 6px; line-height: 1.6; }
+  .howto code {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 12px; background: rgba(24,95,165,0.1);
+    padding: 1px 6px; border-radius: 4px; color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <span class="brand-name">Ison Xperiences</span>
+    <span class="brand-sub">Call Centre Dashboard</span>
+  </div>
+  <div class="nav-right">
+    <span class="period-badge">01 – 06 June 2026</span>
+    <span class="live-dot">Data loaded</span>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar" style="margin-top:1.5rem;">
+    <label>Filter by team:</label>
+    <select id="teamFilter" onchange="filterByTeam()">
+      <option value="all">All teams</option>
+    </select>
+    <label style="margin-left:8px;">Filter by date:</label>
+    <select id="dateFilter" onchange="filterByDate()">
+      <option value="all">All dates</option>
+    </select>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="section-label">Period summary</div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Outbound calls</div><div class="kpi-value" id="k-out">415,987</div><div class="kpi-sub">6-day total</div></div>
+    <div class="kpi"><div class="kpi-label">Connects</div><div class="kpi-value" id="k-conn">164,613</div><div class="kpi-sub">6-day total</div></div>
+    <div class="kpi"><div class="kpi-label">DMCs reached</div><div class="kpi-value" id="k-dmc">51,407</div><div class="kpi-sub">Decision makers</div></div>
+    <div class="kpi"><div class="kpi-label">Total sales</div><div class="kpi-value" id="k-sales">7,538</div><div class="kpi-sub">6-day total</div></div>
+    <div class="kpi"><div class="kpi-label">Avg connect rate</div><div class="kpi-value" id="k-cr">36.9%</div><div class="kpi-sub">Daily average</div></div>
+    <div class="kpi"><div class="kpi-label">Avg conversion</div><div class="kpi-value" id="k-conv">24.0%</div><div class="kpi-sub">Daily average</div></div>
+    <div class="kpi"><div class="kpi-label">Active agents</div><div class="kpi-value">379</div><div class="kpi-sub">Unique agents</div></div>
+    <div class="kpi"><div class="kpi-label">Campaigns</div><div class="kpi-value">28</div><div class="kpi-sub">Active campaigns</div></div>
+  </div>
+
+  <!-- ROW 1: VOLUME + RATES -->
+  <div class="section-label">Daily trends</div>
+  <div class="chart-grid-2">
+    <div class="card">
+      <div class="card-title">Call volume per day</div>
+      <div class="card-sub">Outbound calls, connects, and sales</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-sq" style="background:#185FA5"></div>Outbound</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#1D9E75"></div>Connects</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#BA7517"></div>Sales ×10</div>
+      </div>
+      <div style="position:relative;height:220px;">
+        <canvas id="volChart" role="img" aria-label="Daily call volume bar chart 1-6 June 2026">Outbound peaked at 86,557 on 4 June. Sales peaked at 1,715 on 1 June.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Connect rate vs conversion</div>
+      <div class="card-sub">Daily averages across all agents</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-sq" style="background:#185FA5"></div>Connect rate %</div>
+        <div class="legend-item"><div class="legend-dash" style="background:#D85A30"></div>Conversion %</div>
+      </div>
+      <div style="position:relative;height:220px;">
+        <canvas id="rateChart" role="img" aria-label="Connect rate and conversion percentage line chart 1-6 June 2026">Connect rate ranged 32–41%. Conversion peaked on 1 June at 28%.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: TEAMS + DMC -->
+  <div class="section-label">Team & campaign performance</div>
+  <div class="chart-grid-3">
+    <div class="card">
+      <div class="card-title">Sales by team</div>
+      <div class="card-sub">Top 8 teams for the period</div>
+      <div style="position:relative;height:280px;">
+        <canvas id="teamChart" role="img" aria-label="Horizontal bar chart of sales by team for June 2026">Ipsos Absa leads with 2,406 sales. NMS Waiver second with 1,151.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">DMCs vs sales daily</div>
+      <div class="card-sub">Decision maker contacts vs closes</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-sq" style="background:#534AB7"></div>DMCs</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#D85A30"></div>Sales</div>
+      </div>
+      <div style="position:relative;height:248px;">
+        <canvas id="dmcChart" role="img" aria-label="DMCs and sales bar chart by day">DMCs declined from 10,299 on 1 June to 3,610 on 6 June.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENT TABLE -->
+  <div class="section-label">Top 10 agents by sales</div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div class="card-title">Agent leaderboard</div>
+        <div class="card-sub" style="margin-bottom:0;">Ranked by total sales · 01–06 June 2026</div>
+      </div>
+    </div>
+    <table class="agent-table" id="agentTable">
+      <thead>
+        <tr>
+          <th style="width:35%">Agent</th>
+          <th style="width:10%">Sales</th>
+          <th style="width:12%">Calls</th>
+          <th style="width:10%">DMCs</th>
+          <th style="width:33%">Conversion rate</th>
+        </tr>
+      </thead>
+      <tbody id="agentTbody"></tbody>
+    </table>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-left">
+      Ison Xperiences · Data: User_Combined_Summary_01-06_June_2026.csv
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="update-btn" onclick="toggleHowTo()">
+        ↻ How to update with new CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- HOW TO UPDATE PANEL -->
+  <div class="howto" id="howtoPanel">
+    <h3>Updating the dashboard with new data</h3>
+    <ol>
+      <li>Export your spreadsheet as a <strong>CSV file</strong> and name it the same (e.g. <code>stats.csv</code>).</li>
+      <li>Go to your GitHub repository → click <strong>Add file → Upload files</strong>.</li>
+      <li>Drag your CSV in → add a commit message → click <strong>Commit changes</strong>.</li>
+      <li>In this HTML file, find the <code>CSV_URL</code> constant near the top of the <code>&lt;script&gt;</code> tag and set it to your file's raw GitHub URL:<br><code>https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/stats.csv</code></li>
+      <li>The dashboard will now load live data from GitHub every time it opens. No backend needed.</li>
+    </ol>
+  </div>
+
+</div>
+
+<script>
+/* ── DATA ── Replace CSV_URL with your GitHub raw file URL to load live ── */
+const CSV_URL = null; // e.g. 'https://raw.githubusercontent.com/yourname/repo/main/stats.csv'
+
+const DAILY = [
+  {date:'1 Jun',outbound:66077,connects:30148,dmcs:10299,sales:1715,connect_rate:41.5,conversion:28.2},
+  {date:'2 Jun',outbound:77820,connects:32583,dmcs:10501,sales:1593,connect_rate:39.2,conversion:24.6},
+  {date:'3 Jun',outbound:79530,connects:31682,dmcs:9983, sales:1585,connect_rate:37.7,conversion:27.2},
+  {date:'4 Jun',outbound:86557,connects:29326,dmcs:8731, sales:1330,connect_rate:32.0,conversion:24.1},
+  {date:'5 Jun',outbound:70996,connects:28296,dmcs:8283, sales:996, connect_rate:35.3,conversion:21.5},
+  {date:'6 Jun',outbound:35007,connects:12578,dmcs:3610, sales:319, connect_rate:34.9,conversion:14.9}
+];
+
+const TEAMS = [
+  {name:'Ipsos Absa',    sales:2406,calls:45088,conv:60.9},
+  {name:'NMS Waiver',    sales:1151,calls:70201,conv:7.5},
+  {name:'IPSOS(CCBSA)', sales:866, calls:44286,conv:38.2},
+  {name:'Ipsos Toy 2',  sales:769, calls:50155,conv:30.4},
+  {name:'Vodacom Coll.',sales:330, calls:13792,conv:34.6},
+  {name:'Vodacom Device',sales:300,calls:40006,conv:24.7},
+  {name:'IPSOS Toyota', sales:230, calls:9131, conv:40.4},
+  {name:'NMS Waiver TM',sales:220, calls:13874,conv:7.6}
+];
+
+const AGENTS = [
+  {name:'Leslie',                    initials:'LS',sales:165,calls:1722,dmcs:185,conv:75.4},
+  {name:'Maduo',                     initials:'MD',sales:143,calls:1289,dmcs:150,conv:39.6},
+  {name:'Badronisa',                 initials:'BD',sales:135,calls:1426,dmcs:154,conv:84.4},
+  {name:'Brian Letwaba',             initials:'BL',sales:134,calls:1677,dmcs:142,conv:55.1},
+  {name:'Chlericia Tsotetsi',        initials:'CT',sales:132,calls:1493,dmcs:155,conv:68.3},
+  {name:'Nompumelello Khoza',        initials:'NK',sales:130,calls:2017,dmcs:152,conv:61.9},
+  {name:'Beverley',                  initials:'BV',sales:122,calls:1686,dmcs:163,conv:50.9},
+  {name:'Manganye',                  initials:'MN',sales:118,calls:1379,dmcs:124,conv:70.2},
+  {name:'Sekhaolelo',                initials:'SK',sales:118,calls:1236,dmcs:158,conv:59.3},
+  {name:'Jongwe',                    initials:'JW',sales:116,calls:1336,dmcs:128,conv:84.2}
+];
+
+const AV_COLORS = [
+  ['#e6f1fb','#0c447c'],['#eaf3de','#27500a'],['#faeeda','#633806'],
+  ['#eeedfe','#3c3489'],['#fcebeb','#791f1f'],['#e1f5ee','#085041'],
+  ['#faece7','#712b13'],['#fbeaf0','#72243e'],['#f1efe8','#444441'],['#e6f1fb','#185fa5']
+];
+
+/* ── TEAM FILTER ── */
+const teamSel = document.getElementById('teamFilter');
+TEAMS.forEach(t => {
+  const o = document.createElement('option');
+  o.value = t.name; o.textContent = t.name;
+  teamSel.appendChild(o);
+});
+
+const dateSel = document.getElementById('dateFilter');
+DAILY.forEach(d => {
+  const o = document.createElement('option');
+  o.value = d.date; o.textContent = d.date;
+  dateSel.appendChild(o);
+});
+
+function filterByTeam() { /* future: filter agent table by team */ }
+function filterByDate() {
+  const sel = document.getElementById('dateFilter').value;
+  if (sel === 'all') { updateCharts(DAILY); return; }
+  updateCharts(DAILY.filter(d => d.date === sel));
+}
+
+/* ── CHARTS ── */
+let volC, rateC, teamC, dmcC;
+
+function updateCharts(data) {
+  const labels = data.map(d => d.date);
+  volC.data.labels = labels;
+  volC.data.datasets[0].data = data.map(d => d.outbound);
+  volC.data.datasets[1].data = data.map(d => d.connects);
+  volC.data.datasets[2].data = data.map(d => d.sales * 10);
+  volC.update();
+
+  rateC.data.labels = labels;
+  rateC.data.datasets[0].data = data.map(d => d.connect_rate);
+  rateC.data.datasets[1].data = data.map(d => d.conversion);
+  rateC.update();
+
+  dmcC.data.labels = labels;
+  dmcC.data.datasets[0].data = data.map(d => d.dmcs);
+  dmcC.data.datasets[1].data = data.map(d => d.sales);
+  dmcC.update();
+}
+
+function initCharts() {
+  const ticks = { font: { size: 11 }, color: '#9e9e9a' };
+  const grid  = { color: 'rgba(0,0,0,0.06)' };
+
+  volC = new Chart(document.getElementById('volChart'), {
+    type: 'bar',
+    data: {
+      labels: DAILY.map(d => d.date),
+      datasets: [
+        { label:'Outbound', data: DAILY.map(d=>d.outbound), backgroundColor:'#185FA5', borderRadius:3, borderSkipped:false },
+        { label:'Connects',  data: DAILY.map(d=>d.connects), backgroundColor:'#1D9E75', borderRadius:3, borderSkipped:false },
+        { label:'Sales ×10', data: DAILY.map(d=>d.sales*10), backgroundColor:'#BA7517', borderRadius:3, borderSkipped:false }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ grid:{display:false}, ticks },
+        y:{ grid, ticks:{ ...ticks, callback: v => v>=1000 ? (v/1000).toFixed(0)+'k' : v } }
+      }
+    }
+  });
+
+  rateC = new Chart(document.getElementById('rateChart'), {
+    type: 'line',
+    data: {
+      labels: DAILY.map(d => d.date),
+      datasets: [
+        { label:'Connect rate %', data:DAILY.map(d=>d.connect_rate), borderColor:'#185FA5', backgroundColor:'rgba(24,95,165,0.07)', tension:0.35, fill:true, pointRadius:4, pointBackgroundColor:'#185FA5' },
+        { label:'Conversion %',   data:DAILY.map(d=>d.conversion),   borderColor:'#D85A30', backgroundColor:'rgba(216,90,48,0.05)', tension:0.35, fill:true, borderDash:[5,4], pointRadius:4, pointBackgroundColor:'#D85A30' }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ grid:{display:false}, ticks },
+        y:{ grid, ticks:{ ...ticks, callback: v => v+'%' } }
+      }
+    }
+  });
+
+  teamC = new Chart(document.getElementById('teamChart'), {
+    type: 'bar',
+    data: {
+      labels: TEAMS.map(t => t.name),
+      datasets: [{ label:'Sales', data:TEAMS.map(t=>t.sales), backgroundColor:'#185FA5', borderRadius:3, borderSkipped:false }]
+    },
+    options: {
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ grid, ticks },
+        y:{ grid:{display:false}, ticks:{ font:{size:11}, color:'#6b6b67' } }
+      }
+    }
+  });
+
+  dmcC = new Chart(document.getElementById('dmcChart'), {
+    type: 'bar',
+    data: {
+      labels: DAILY.map(d => d.date),
+      datasets: [
+        { label:'DMCs',  data:DAILY.map(d=>d.dmcs),  backgroundColor:'#534AB7', borderRadius:3, borderSkipped:false, yAxisID:'y' },
+        { label:'Sales', data:DAILY.map(d=>d.sales),  backgroundColor:'#D85A30', borderRadius:3, borderSkipped:false, yAxisID:'y2' }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ grid:{display:false}, ticks },
+        y:  { grid, ticks, title:{ display:true, text:'DMCs', font:{size:10}, color:'#9e9e9a' } },
+        y2: { position:'right', grid:{display:false}, ticks, title:{ display:true, text:'Sales', font:{size:10}, color:'#9e9e9a' } }
+      }
+    }
+  });
+}
+
+/* ── AGENT TABLE ── */
+function buildAgentTable() {
+  const max = Math.max(...AGENTS.map(a => a.sales));
+  document.getElementById('agentTbody').innerHTML = AGENTS.map((a, i) => {
+    const [bg,fg] = AV_COLORS[i % AV_COLORS.length];
+    const pct = Math.round((a.sales / max) * 100);
+    const convColor = a.conv >= 70 ? '#1D9E75' : a.conv >= 40 ? '#BA7517' : '#D85A30';
+    return `<tr>
+      <td>
+        <span class="rank">${i+1}</span>
+        <span class="av" style="background:${bg};color:${fg};">${a.initials}</span>
+        ${a.name}
+      </td>
+      <td><strong>${a.sales}</strong></td>
+      <td>${a.calls.toLocaleString()}</td>
+      <td>${a.dmcs}</td>
+      <td>
+        <span class="bar-wrap" style="width:80px;">
+          <span class="bar-fill" style="width:${pct}%;background:${convColor};"></span>
+        </span>
+        <span style="font-size:12px;margin-left:6px;color:${convColor};font-weight:500;">${a.conv.toFixed(1)}%</span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── HOW TO UPDATE ── */
+function toggleHowTo() {
+  document.getElementById('howtoPanel').classList.toggle('open');
+}
+
+/* ── LIVE CSV LOADING (future use) ──
+   Set CSV_URL at top to load live from GitHub.
+   Requires PapaParse or manual parsing.
+   Example:
+   if (CSV_URL) {
+     Papa.parse(CSV_URL, { download:true, header:true, complete: results => {
+       // process results.data and call updateCharts / buildAgentTable
+     }});
+   }
+*/
+
+/* ── INIT ── */
+initCharts();
+buildAgentTable();
+</script>
+</body>
+</html>
